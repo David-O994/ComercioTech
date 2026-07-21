@@ -13,9 +13,18 @@ app.use(cors());
 app.use(express.json());
 
 // Conexión a MongoDB
-mongoose.connect('mongodb://localhost:27017/comerciotech', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
+mongoose.connect('mongodb://david:Test1234@10.127.85.216:27017/ComercioTech?authSource=admin')
+  .then(() => console.log('Conectado a MongoDB en la VM'))
+  .catch(err => console.error('Error de conexión a MongoDB:', err));
+  
+const db = mongoose.connection;
+
+db.on('error', (err) => {
+  console.error('Error de conexión a MongoDB:', err);
+});
+
+db.once('open', () => {
+  console.log('Conexión establecida con MongoDB en la VM');
 });
 
 // Rutas
