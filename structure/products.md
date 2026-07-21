@@ -1,0 +1,7 @@
+_id (ObjectId)
+nombre (string)
+descripcion (string)
+precio (number)
+stock (number)
+categoria (string)
+fechaCreacion (date)

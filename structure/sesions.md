@@ -1,0 +1,6 @@
+_id (ObjectId)
+userId (ObjectId → referencia a users)
+token (string, JWT)
+fechaInicio (date)
+fechaExpiracion (date/ 1 hora despues de inicio)
+estado (string: "activa", "cerrada")

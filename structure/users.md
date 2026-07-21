@@ -1,0 +1,8 @@
+_id (ObjectId)
+email (string)
+password (string)
+nombre (string)
+direccionDespacho (subdocumento con calle, ciudad, país)
+telefono (string)
+fechaRegistro (date)
+roles (array: ["user", "admin"])
