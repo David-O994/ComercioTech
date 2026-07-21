@@ -3,11 +3,11 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 
 // Importar rutas
-const userRoutes = require('./routes/users');
-const productRoutes = require('./routes/products');
-const cartRoutes = require('./routes/carts');
-const orderRoutes = require('./routes/orders');
-const sessionRoutes = require('./routes/sessions');
+const userRoutes = require('./routes/Users');
+const productRoutes = require('./routes/Products');
+const cartRoutes = require('./routes/Carts');
+const orderRoutes = require('./routes/Orders');
+const sessionRoutes = require('./routes/Sessions');
 const app = express();
 app.use(cors());
 app.use(express.json());
