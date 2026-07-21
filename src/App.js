@@ -232,9 +232,19 @@ function App() {
 
         {/* Recuperar contraseña */}
         <h2>Recuperar contraseña</h2>
-        <form className="crud-form" onSubmit={(e) => {
+        <form className="crud-form" onSubmit={async (e) => {
           e.preventDefault();
-          recoverPassword(e.target.email.value);
+          const email = e.target.email.value;
+          const res = await fetch(`${API_URL}/api/recover`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+          });
+          const data = await res.json();
+          setMessage(data.message);
+          if (data.previewUrl) {
+            setMessage(`Correo simulado. Vista previa: ${data.previewUrl}`);
+          }
         }}>
           <input name="email" placeholder="Email" />
           <button className="secondary" type="submit">Recuperar</button>
@@ -242,11 +252,19 @@ function App() {
 
         {/* Resetear contraseña */}
         <h2>Resetear contraseña</h2>
-        <form className="crud-form" onSubmit={(e) => {
+        <form className="crud-form" onSubmit={async (e) => {
           e.preventDefault();
-          resetPassword(e.target.token.value, e.target.newPassword.value);
+          const token = e.target.token.value;
+          const newPassword = e.target.newPassword.value;
+          const res = await fetch(`${API_URL}/api/reset`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, newPassword })
+          });
+          const data = await res.json();
+          setMessage(data.message);
         }}>
-          <input name="token" placeholder="Token recibido por email" />
+          <input name="token" placeholder="Token recibido (desde Ethereal)" />
           <input name="newPassword" type="password" placeholder="Nueva contraseña" />
           <button className="secondary" type="submit">Resetear</button>
         </form>
@@ -321,6 +339,6 @@ function App() {
       </div>
     )}
   </div>
-);}
-
+);
+}
 export default App;
