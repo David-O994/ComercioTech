@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import './App.css';
 
 const API_URL = "http://10.127.85.216:4000";
 
 function App() {
-  // Estados principales
-  const [user, setUser] = useState(null); // usuario autenticado
+  const [user, setUser] = useState(null);
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -12,7 +12,7 @@ function App() {
   const [error, setError] = useState('');
 
   // -------------------------------
-  // Funciones de autenticación (RF001, RF002, RF003)
+  // Registro y login
   // -------------------------------
   const registerUser = async (formData) => {
     try {
@@ -39,6 +39,7 @@ function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
       setUser(data.user);
+      localStorage.setItem('token', data.token); // guardar JWT
       setMessage('Sesión iniciada');
     } catch (err) {
       setError(err.message);
@@ -47,11 +48,12 @@ function App() {
 
   const logoutUser = () => {
     setUser(null);
+    localStorage.removeItem('token');
     setMessage('Sesión cerrada');
   };
 
   // -------------------------------
-  // Funciones de productos (RF004)
+  // Productos
   // -------------------------------
   const loadProducts = async () => {
     try {
@@ -64,17 +66,11 @@ function App() {
   };
 
   // -------------------------------
-  // Funciones de carrito (RF006, RF007)
+  // Carrito
   // -------------------------------
   const addToCart = (product) => {
-    setCart([...cart, { ...product, cantidad: 1 }]);
+    setCart([...cart, { productId: product._id, nombre: product.nombre, cantidad: 1, precioUnitario: product.precio }]);
     setMessage('Producto agregado al carrito');
-  };
-
-  const updateCart = (index, cantidad) => {
-    const newCart = [...cart];
-    newCart[index].cantidad = cantidad;
-    setCart(newCart);
   };
 
   const removeFromCart = (index) => {
@@ -82,14 +78,18 @@ function App() {
   };
 
   // -------------------------------
-  // Funciones de pedidos (RF005)
+  // Pedidos
   // -------------------------------
   const createOrder = async () => {
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`${API_URL}/api/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user._id, items: cart }),
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': token
+        },
+        body: JSON.stringify({ userId: user._id, items: cart, metodoPago: 'debito' }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
@@ -102,13 +102,15 @@ function App() {
   };
 
   // -------------------------------
-  // useEffect para cargar datos iniciales
+  // useEffect
   // -------------------------------
   useEffect(() => {
     loadProducts();
     if (user) {
-      // cargar pedidos del usuario
-      fetch(`${API_URL}/api/orders?userId=${user._id}`)
+      const token = localStorage.getItem('token');
+      fetch(`${API_URL}/api/orders?userId=${user._id}`, {
+        headers: { 'Authorization': token }
+      })
         .then((res) => res.json())
         .then((data) => setOrders(data))
         .catch(() => setError('No se pudieron cargar pedidos'));
@@ -116,45 +118,90 @@ function App() {
   }, [user]);
 
   // -------------------------------
-  // Render básico
+  // Render
   // -------------------------------
   return (
-    <div>
+    <div className="app-shell">
       <h1>ComercioTech</h1>
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {message && <p className="success">{message}</p>}
+      {error && <p className="popup">{error}</p>}
 
       {!user ? (
-        <div>
-          <h2>Registro / Login</h2>
-          {/* Aquí irían formularios para registro y login */}
+        <div className="panel">
+          <h2>Registro</h2>
+          <form className="crud-form" onSubmit={(e) => {
+            e.preventDefault();
+            registerUser({
+              nombre: e.target.nombre.value,
+              email: e.target.email.value,
+              password: e.target.password.value,
+              direccionDespacho: {
+                calle: e.target.calle.value,
+                ciudad: e.target.ciudad.value,
+                pais: e.target.pais.value
+              },
+              telefono: e.target.telefono.value
+            });
+          }}>
+            <input name="nombre" placeholder="Nombre" />
+            <input name="email" placeholder="Email" />
+            <input name="password" type="password" placeholder="Contraseña" />
+            <input name="calle" placeholder="Calle" />
+            <input name="ciudad" placeholder="Ciudad" />
+            <input name="pais" placeholder="País" />
+            <input name="telefono" placeholder="Teléfono" />
+            <button className="primary" type="submit">Registrar</button>
+          </form>
+
+          <h2>Login</h2>
+          <form className="crud-form" onSubmit={(e) => {
+            e.preventDefault();
+            loginUser({
+              email: e.target.email.value,
+              password: e.target.password.value
+            });
+          }}>
+            <input name="email" placeholder="Email" />
+            <input name="password" type="password" placeholder="Contraseña" />
+            <button className="primary" type="submit">Iniciar sesión</button>
+          </form>
         </div>
       ) : (
-        <div>
+        <div className="panel">
           <h2>Bienvenido {user.nombre}</h2>
-          <button onClick={logoutUser}>Cerrar sesión</button>
+          <button className="secondary" onClick={logoutUser}>Cerrar sesión</button>
+        </div>
+      )}
 
-          <h3>Productos</h3>
-          <ul>
-            {products.map((p, i) => (
-              <li key={i}>
-                {p.nombre} - ${p.precio}
-                <button onClick={() => addToCart(p)}>Agregar al carrito</button>
-              </li>
-            ))}
-          </ul>
+      <div className="panel">
+        <h3>Productos</h3>
+        <ul>
+          {products.map((p, i) => (
+            <li key={i}>
+              {p.nombre} - ${p.precio}
+              <button className="collection-buttons" onClick={() => addToCart(p)}>Agregar al carrito</button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-          <h3>Carrito</h3>
-          <ul>
-            {cart.map((item, i) => (
-              <li key={i}>
-                {item.nombre} x {item.cantidad}
-                <button onClick={() => removeFromCart(i)}>Eliminar</button>
-              </li>
-            ))}
-          </ul>
-          <button onClick={createOrder}>Confirmar pedido</button>
+      <div className="panel">
+        <h3>Carrito</h3>
+        <ul>
+          {cart.map((item, i) => (
+            <li key={i}>
+              {item.nombre} x {item.cantidad}
+              <button className="danger" onClick={() => removeFromCart(i)}>Eliminar</button>
+            </li>
+          ))}
+        </ul>
+        {user && cart.length > 0 && (
+          <button className="primary" onClick={createOrder}>Confirmar pedido</button>
+        )}
+      </div>
 
+      {user && (
+        <div className="panel">
           <h3>Pedidos</h3>
           <ul>
             {orders.map((o, i) => (
