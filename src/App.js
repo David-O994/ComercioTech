@@ -39,17 +39,57 @@ function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
       setUser(data.user);
-      localStorage.setItem('token', data.token); // guardar JWT
+      localStorage.setItem('token', data.token);
       setMessage('Sesión iniciada');
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const logoutUser = () => {
-    setUser(null);
-    localStorage.removeItem('token');
-    setMessage('Sesión cerrada');
+  const logoutUser = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`${API_URL}/api/logout`, {
+        method: 'POST',
+        headers: { 'Authorization': token }
+      });
+      localStorage.removeItem('token');
+      setUser(null);
+      setMessage('Sesión cerrada');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  // -------------------------------
+  // Recuperación de contraseña
+  // -------------------------------
+  const recoverPassword = async (email) => {
+    try {
+      const res = await fetch(`${API_URL}/api/recover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      setMessage(data.message);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const resetPassword = async (token, newPassword) => {
+    try {
+      const res = await fetch(`${API_URL}/api/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword })
+      });
+      const data = await res.json();
+      setMessage(data.message);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   // -------------------------------
@@ -102,6 +142,28 @@ function App() {
   };
 
   // -------------------------------
+  // Perfil editable
+  // -------------------------------
+  const updateProfile = async (formData) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/users/${user._id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token
+        },
+        body: JSON.stringify(formData)
+      });
+      const data = await res.json();
+      setUser(data);
+      setMessage('Perfil actualizado');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  // -------------------------------
   // useEffect
   // -------------------------------
   useEffect(() => {
@@ -121,97 +183,142 @@ function App() {
   // Render
   // -------------------------------
   return (
-    <div className="app-shell">
-      <h1>ComercioTech</h1>
-      {message && <p className="success">{message}</p>}
-      {error && <p className="popup">{error}</p>}
+  <div className="app-shell">
+    <h1>ComercioTech</h1>
+    {message && <p className="success">{message}</p>}
+    {error && <p className="popup">{error}</p>}
 
-      {!user ? (
-        <div className="panel">
-          <h2>Registro</h2>
-          <form className="crud-form" onSubmit={(e) => {
-            e.preventDefault();
-            registerUser({
-              nombre: e.target.nombre.value,
-              email: e.target.email.value,
-              password: e.target.password.value,
-              direccionDespacho: {
-                calle: e.target.calle.value,
-                ciudad: e.target.ciudad.value,
-                pais: e.target.pais.value
-              },
-              telefono: e.target.telefono.value
-            });
-          }}>
-            <input name="nombre" placeholder="Nombre" />
-            <input name="email" placeholder="Email" />
-            <input name="password" type="password" placeholder="Contraseña" />
-            <input name="calle" placeholder="Calle" />
-            <input name="ciudad" placeholder="Ciudad" />
-            <input name="pais" placeholder="País" />
-            <input name="telefono" placeholder="Teléfono" />
-            <button className="primary" type="submit">Registrar</button>
-          </form>
-
-          <h2>Login</h2>
-          <form className="crud-form" onSubmit={(e) => {
-            e.preventDefault();
-            loginUser({
-              email: e.target.email.value,
-              password: e.target.password.value
-            });
-          }}>
-            <input name="email" placeholder="Email" />
-            <input name="password" type="password" placeholder="Contraseña" />
-            <button className="primary" type="submit">Iniciar sesión</button>
-          </form>
-        </div>
-      ) : (
-        <div className="panel">
-          <h2>Bienvenido {user.nombre}</h2>
-          <button className="secondary" onClick={logoutUser}>Cerrar sesión</button>
-        </div>
-      )}
-
+    {!user ? (
       <div className="panel">
-        <h3>Productos</h3>
-        <ul>
-          {products.map((p, i) => (
-            <li key={i}>
-              {p.nombre} - ${p.precio}
-              <button className="collection-buttons" onClick={() => addToCart(p)}>Agregar al carrito</button>
-            </li>
-          ))}
-        </ul>
-      </div>
+        {/* Registro */}
+        <h2>Registro</h2>
+        <form className="crud-form" onSubmit={(e) => {
+          e.preventDefault();
+          registerUser({
+            nombre: e.target.nombre.value,
+            email: e.target.email.value,
+            password: e.target.password.value,
+            direccionDespacho: {
+              calle: e.target.calle.value,
+              ciudad: e.target.ciudad.value,
+              pais: e.target.pais.value
+            },
+            telefono: e.target.telefono.value
+          });
+        }}>
+          <input name="nombre" placeholder="Nombre" />
+          <input name="email" placeholder="Email" />
+          <input name="password" type="password" placeholder="Contraseña" />
+          <input name="calle" placeholder="Calle" />
+          <input name="ciudad" placeholder="Ciudad" />
+          <input name="pais" placeholder="País" />
+          <input name="telefono" placeholder="Teléfono" />
+          <button className="primary" type="submit">Registrar</button>
+        </form>
 
+        {/* Login */}
+        <h2>Login</h2>
+        <form className="crud-form" onSubmit={(e) => {
+          e.preventDefault();
+          loginUser({
+            email: e.target.email.value,
+            password: e.target.password.value
+          });
+        }}>
+          <input name="email" placeholder="Email" />
+          <input name="password" type="password" placeholder="Contraseña" />
+          <button className="primary" type="submit">Iniciar sesión</button>
+        </form>
+
+        {/* Recuperar contraseña */}
+        <h2>Recuperar contraseña</h2>
+        <form className="crud-form" onSubmit={(e) => {
+          e.preventDefault();
+          recoverPassword(e.target.email.value);
+        }}>
+          <input name="email" placeholder="Email" />
+          <button className="secondary" type="submit">Recuperar</button>
+        </form>
+
+        {/* Resetear contraseña */}
+        <h2>Resetear contraseña</h2>
+        <form className="crud-form" onSubmit={(e) => {
+          e.preventDefault();
+          resetPassword(e.target.token.value, e.target.newPassword.value);
+        }}>
+          <input name="token" placeholder="Token recibido por email" />
+          <input name="newPassword" type="password" placeholder="Nueva contraseña" />
+          <button className="secondary" type="submit">Resetear</button>
+        </form>
+      </div>
+    ) : (
       <div className="panel">
-        <h3>Carrito</h3>
-        <ul>
-          {cart.map((item, i) => (
-            <li key={i}>
-              {item.nombre} x {item.cantidad}
-              <button className="danger" onClick={() => removeFromCart(i)}>Eliminar</button>
-            </li>
-          ))}
-        </ul>
-        {user && cart.length > 0 && (
-          <button className="primary" onClick={createOrder}>Confirmar pedido</button>
-        )}
-      </div>
+        <h2>Bienvenido {user.nombre}</h2>
+        <button className="secondary" onClick={logoutUser}>Cerrar sesión</button>
 
-      {user && (
-        <div className="panel">
-          <h3>Pedidos</h3>
-          <ul>
-            {orders.map((o, i) => (
-              <li key={i}>Pedido {o._id} - Estado: {o.estado}</li>
-            ))}
-          </ul>
-        </div>
+        {/* Perfil */}
+        <h3>Mi perfil</h3>
+        <form className="crud-form" onSubmit={(e) => {
+          e.preventDefault();
+          updateProfile({
+            nombre: e.target.nombre.value,
+            direccionDespacho: {
+              calle: e.target.calle.value,
+              ciudad: e.target.ciudad.value,
+              pais: e.target.pais.value
+            },
+            telefono: e.target.telefono.value
+          });
+        }}>
+          <input name="nombre" defaultValue={user.nombre} />
+          <input name="calle" defaultValue={user.direccionDespacho?.calle} />
+          <input name="ciudad" defaultValue={user.direccionDespacho?.ciudad} />
+          <input name="pais" defaultValue={user.direccionDespacho?.pais} />
+          <input name="telefono" defaultValue={user.telefono} />
+          <button className="primary" type="submit">Actualizar perfil</button>
+        </form>
+      </div>
+    )}
+
+    {/* Productos */}
+    <div className="panel">
+      <h3>Productos</h3>
+      <ul>
+        {products.map((p, i) => (
+          <li key={i}>
+            {p.nombre} - ${p.precio}
+            <button className="collection-buttons" onClick={() => addToCart(p)}>Agregar al carrito</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    {/* Carrito */}
+    <div className="panel">
+      <h3>Carrito</h3>
+      <ul>
+        {cart.map((item, i) => (
+          <li key={i}>
+            {item.nombre} x {item.cantidad}
+            <button className="danger" onClick={() => removeFromCart(i)}>Eliminar</button>
+          </li>
+        ))}
+      </ul>
+      {user && cart.length > 0 && (
+        <button className="primary" onClick={createOrder}>Confirmar pedido</button>
       )}
     </div>
-  );
-}
 
-export default App;
+    {/* Pedidos */}
+    {user && (
+      <div className="panel">
+        <h3>Pedidos</h3>
+        <ul>
+          {orders.map((o, i) => (
+            <li key={i}>Pedido {o._id} - Estado: {o.estado}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+);}
